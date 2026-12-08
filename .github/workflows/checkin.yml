@@ -68,6 +68,7 @@ jobs:
           IKUUU_AUTO_LOGIN: "1"
           # 题型随机：遇到文字点选会换会话重试，多给几次机会撞到九宫格
           IKUUU_LOGIN_ATTEMPTS: "6"
+          SCKEY: ${{ secrets.SCKEY }}
         timeout-minutes: 15
         run: python checkin.py
 
