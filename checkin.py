@@ -233,13 +233,37 @@ def mark_checked_in() -> None:
     CHECKIN_LOG.write_text(str(date.today()), encoding='utf-8')
 
 
+def send_serverchan(title: str, desp: str) -> None:
+    """通过 Server酱 Turbo 推送到微信"""
+    sckey = os.environ.get('SCKEY', '').strip()
+    if not sckey:
+        logger.info('未配置 SCKEY，跳过 Server酱 推送')
+        return
+    try:
+        resp = requests.post(
+            f'https://sctapi.ftqq.com/{sckey}.send',
+            data={'title': title, 'desp': desp},
+            timeout=15,
+        ).json()
+        if resp.get('code') == 0 or resp.get('data', {}).get('errno') == 0:
+            logger.info('Server酱推送成功！')
+        else:
+            logger.warning('Server酱推送失败: %s', resp)
+    except Exception as e:  # noqa: BLE001
+        logger.warning('Server酱推送异常: %s', e)
+
+
 def write_github_summary(lines: list[str]) -> None:
-    """如果运行在 GitHub Actions 中，附加内容到 step summary"""
+    """如果运行在 GitHub Actions 中，附加内容到 step summary，并推送到 Server酱"""
     summary_file = os.environ.get('GITHUB_STEP_SUMMARY')
     if summary_file:
         with open(summary_file, 'a', encoding='utf-8') as f:
             for line in lines:
                 f.write(line + '\n')
+
+    title = lines[0].lstrip('#').strip() if lines else 'ikuuu 签到'
+    desp = '\n'.join(lines)
+    send_serverchan(title, desp)
 
 
 def _persist_cookie(cookie_str: str) -> None:
